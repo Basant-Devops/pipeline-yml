@@ -1,0 +1,227 @@
+# trigger: none
+
+# pool: fresh-self-agent
+
+# parameters:
+# - name: devprod
+#   displayName: DEV & PROD
+#   type: string
+#   default: prod
+#   values: 
+#     - dev
+#     - prod
+# #${{ parameters.devprod }}
+  
+# stages:
+# - stage: build
+#   displayName: terraform install
+#   jobs: 
+#   - job: terraforminstall
+#     displayName: terraform install
+#     steps:
+#     - task: TerraformInstaller@1
+#       inputs:
+#         terraformVersion: 'latest'
+
+#     - task: TerraformTask@5
+#       displayName: terraform init
+#       inputs:
+#         provider: 'azurerm'
+#         command: 'init'
+#        # workingDirectory: '$(System.DefaultWorkingDirectory)/ENV/prod'
+#         workingDirectory: '$(System.DefaultWorkingDirectory)/ENV/${{ parameters.devprod }}'
+#         backendServiceArm: 'fresh-serv-con'
+#         backendAzureRmOverrideSubscriptionID: '790084ef-9e9f-4ebf-9120-98c5295aba2a'
+#         backendAzureRmResourceGroupName: 'backend-rg'
+#         backendAzureRmStorageAccountName: 'backendstoragedd'
+#         backendAzureRmContainerName: 'backendcontainer'
+#         #backendAzureRmKey: 'prod.tfstate'
+#         backendAzureRmKey: '${{ parameters.devprod }}.tfstate'
+
+#     - task: TerraformTask@5
+#       displayName: terraform plan
+#       inputs:
+#         provider: 'azurerm'
+#         command: 'plan'
+#         workingDirectory: '$(System.DefaultWorkingDirectory)/ENV/${{ parameters.devprod }}'
+#         environmentServiceNameAzureRM: 'fresh-serv-con'
+
+
+
+# trigger: none
+
+# pool: fresh-self-agent
+
+# parameters:
+# - name: devprod
+#   displayName: DEV & PROD
+#   type: string
+#   default: prod
+#   values: 
+#     - dev
+#     - prod
+
+# stages:
+# - stage: build
+#   displayName: terraform install
+#   jobs: 
+#   - job: terraforminstall
+#     displayName: terraform install
+#     steps:
+#     - task: TerraformInstaller@1
+#       inputs:
+#         terraformVersion: 'latest'
+
+
+#   - job: terraforminitdev
+#     displayName: terraform init-dev
+#     steps:
+#     # Terraform Init for DEV
+#     - task: TerraformTask@5
+#       displayName: terraform init (DEV)
+#       #${{ parameters.devprod }}
+#       condition: eq('${{ parameters.devprod }}', 'dev')
+#       inputs:
+#         provider: 'azurerm'
+#         command: 'init'
+#         workingDirectory: '$(System.DefaultWorkingDirectory)/ENV/dev'
+#         backendServiceArm: 'fresh-serv-con'
+#         backendAzureRmOverrideSubscriptionID: '790084ef-9e9f-4ebf-9120-98c5295aba2a'
+#         backendAzureRmResourceGroupName: 'backend-rg'
+#         backendAzureRmStorageAccountName: 'backendstoragedd'
+#         backendAzureRmContainerName: 'backendcontainer'
+#         backendAzureRmKey: 'dev.tfstate'
+
+#   - job: terraforminitprod
+#     displayName: terraform init-prod
+#     dependsOn: terraforminitdev
+#     steps:
+#     # Terraform Init for PROD
+#     - task: TerraformTask@5
+#       displayName: terraform init (PROD)
+#       condition: eq('${{ parameters.devprod }}', 'prod')
+#       inputs:
+#         provider: 'azurerm'
+#         command: 'init'
+#         workingDirectory: '$(System.DefaultWorkingDirectory)/ENV/prod'
+#         backendServiceArm: 'fresh-serv-con'
+#         backendAzureRmOverrideSubscriptionID: '790084ef-9e9f-4ebf-9120-98c5295aba2a'
+#         backendAzureRmResourceGroupName: 'backend-rg'
+#         backendAzureRmStorageAccountName: 'backendstoragedd'
+#         backendAzureRmContainerName: 'backendcontainer'
+#         backendAzureRmKey: 'prod.tfstate'
+
+#     # Terraform Plan (for whichever env selected)
+#     - task: TerraformTask@5
+#       displayName: terraform plan
+#       inputs:
+#         provider: 'azurerm'
+#         command: 'plan'
+#         workingDirectory: '$(System.DefaultWorkingDirectory)/ENV/${{ parameters.devprod }}'
+#         environmentServiceNameAzureRM: 'fresh-serv-con'
+
+
+
+
+trigger: none
+
+pool: fresh-self-agent
+
+parameters:
+- name: environment
+  displayName: Choose Environment
+  type: string
+  default: both
+  values:
+    - dev
+    - prod
+    - both
+
+stages:
+# ---------------- DEV Stage ----------------
+- stage: Dev
+  displayName: Terraform for DEV
+  condition: or(eq('${{ parameters.environment }}', 'dev'), eq('${{ parameters.environment }}', 'both'))
+  jobs:
+  - job: terraform_dev
+    displayName: Terraform Init/Plan/Apply - DEV
+    steps:
+    - task: TerraformInstaller@1
+      inputs:
+        terraformVersion: 'latest'
+
+    - task: TerraformTask@5   # ✅ Correct name
+      displayName: terraform init (DEV)
+      inputs:
+        provider: 'azurerm'
+        command: 'init'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/ENV/dev'
+        backendServiceArm: 'fresh-serv-con'
+        backendAzureRmOverrideSubscriptionID: '790084ef-9e9f-4ebf-9120-98c5295aba2a'
+        backendAzureRmResourceGroupName: 'backend-rg'
+        backendAzureRmStorageAccountName: 'backendstoragedd'
+        backendAzureRmContainerName: 'backendcontainer'
+        backendAzureRmKey: 'dev.tfstate'
+
+    - task: TerraformTask@5
+      displayName: terraform plan (DEV)
+      inputs:
+        provider: 'azurerm'
+        command: 'plan'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/ENV/dev'
+        environmentServiceNameAzureRM: 'fresh-serv-con'
+
+    - task: TerraformTask@5
+      displayName: terraform apply (DEV)
+      inputs:
+        provider: 'azurerm'
+        command: 'apply'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/ENV/dev'
+        environmentServiceNameAzureRM: 'fresh-serv-con'
+        commandOptions: '-auto-approve'
+
+
+# ---------------- PROD Stage ----------------
+- stage: Prod
+  displayName: Terraform for PROD
+  dependsOn: Dev
+  condition: or(eq('${{ parameters.environment }}', 'prod'), eq('${{ parameters.environment }}', 'both'))
+  jobs:
+  - job: terraform_prod
+    displayName: Terraform Init/Plan/Apply - PROD
+    steps:
+    - task: TerraformInstaller@1
+      inputs:
+        terraformVersion: 'latest'
+
+    - task: TerraformTask@5   # ✅ Correct name
+      displayName: terraform init (PROD)
+      inputs:
+        provider: 'azurerm'
+        command: 'init'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/ENV/prod'
+        backendServiceArm: 'fresh-serv-con'
+        backendAzureRmOverrideSubscriptionID: '790084ef-9e9f-4ebf-9120-98c5295aba2a'
+        backendAzureRmResourceGroupName: 'backend-rg'
+        backendAzureRmStorageAccountName: 'backendstoragedd'
+        backendAzureRmContainerName: 'backendcontainer'
+        backendAzureRmKey: 'prod.tfstate'
+
+    - task: TerraformTask@5
+      displayName: terraform plan (PROD)
+      inputs:
+        provider: 'azurerm'
+        command: 'plan'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/ENV/prod'
+        environmentServiceNameAzureRM: 'fresh-serv-con'
+
+    - task: TerraformTask@5
+      displayName: terraform apply (PROD)
+      inputs:
+        provider: 'azurerm'
+        command: 'apply'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/ENV/prod'
+        environmentServiceNameAzureRM: 'fresh-serv-con'
+        commandOptions: '-auto-approve'
+
+
